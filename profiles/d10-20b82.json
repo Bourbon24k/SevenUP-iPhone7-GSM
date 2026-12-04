@@ -6,6 +6,18 @@
     "model": "d10ap",
     "cpid": "0x8010"
   },
+  "supported_devices": [
+    {
+      "product": "iPhone9,1",
+      "model": "d10ap",
+      "cpid": "0x8010"
+    },
+    {
+      "product": "iPhone9,3",
+      "model": "d101ap",
+      "cpid": "0x8010"
+    }
+  ],
   "stock": {
     "version": "15.8.8",
     "build": "19H422"
@@ -28,7 +40,7 @@
     "Highly experimental and for personal research only. Requires DFU, SSHRD, APFS and recovery experience; unsuitable for inexperienced users or daily use.",
     "Do not store sensitive personal information or important data on this device.",
     "Data loss, hangs, boot failure and a full restore may occur.",
-    "Only iPhone9,1 / D10AP Global is accepted. GSM and other variants have not been tested and are not supported by this workflow.",
+    "The experimental workflow accepts iPhone9,1 / D10AP and iPhone9,3 / D101AP. Full iOS boot and hardware functionality on D101AP are still unverified.",
     "A computer-assisted DFU boot is required after every restart or power loss.",
     "SEP support is partial. Never configure a device passcode, including during Setup Assistant; passcode operations may hang or restart the device.",
     "Touch ID enrollment does not establish reliable unlocking or local authentication. Adding VPN configurations is currently affected by an ACM/SEP failure.",

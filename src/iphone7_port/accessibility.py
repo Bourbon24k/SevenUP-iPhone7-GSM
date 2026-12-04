@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 from .console import say
 from .core import PortError, require
+from .device import supported_devices
 
 DOMAIN = b'com.apple.Accessibility'
 KEY = b'AssistiveTouchEnabledByiTunes'
@@ -121,8 +122,11 @@ def enable_assistive_touch(project, udid=None):
     say('Enabling AssistiveTouch through USB lockdown.')
     with api.connect(udid) as client:
         info = api.get(client)
+        allowed = {d['product'] for d in supported_devices(project)}
+        expected_product = identity.get('PRODUCT')
         require(isinstance(info, dict) and info.get('UniqueChipID') == int(identity['ECID'], 16)
-                and info.get('ProductType') == project.profile['device']['product'],
+                and info.get('ProductType') in allowed
+                and (not expected_product or info.get('ProductType') == expected_product),
                 'The USB device does not match this project. No setting was changed.')
         require(info.get('ProductVersion') == project.profile['target']['version'] and
                 info.get('BuildVersion') == project.profile['target']['build'],

@@ -66,6 +66,19 @@ class AccessibilityTests(unittest.TestCase):
             api.connect.assert_not_called()
             api.enable.assert_not_called()
 
+    def test_gsm_product_type_is_accepted_when_bound(self):
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()):
+            p = self.project(temp)
+            p.record('device', {'identity': {'ECID': '0x1234', 'PRODUCT': 'iPhone9,3'}})
+            api = Mock()
+            api.devices.return_value = ['usb-device']
+            api.connect.return_value = nullcontext('client')
+            info = {'UniqueChipID': 0x1234, 'ProductType': 'iPhone9,3', 'ProductVersion': '16.1', 'BuildVersion': '20B82'}
+            api.get.side_effect = [info, 1]
+            with patch('iphone7_port.accessibility.Lockdown', return_value=api):
+                enable_assistive_touch(p)
+            self.assertTrue(p.stage('assistive-touch')['enabled'])
+
     def test_false_readback_does_not_record_success(self):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()):
             p = self.project(temp)

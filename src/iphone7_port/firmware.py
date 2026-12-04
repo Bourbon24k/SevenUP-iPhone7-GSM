@@ -71,8 +71,10 @@ def validate_manifest(manifest: dict, source: dict):
 def component_paths(manifest: dict, source: dict, available: set[str]) -> dict:
     identity = select_identity(manifest, source["model"])
     names = ["iBSS", "iBEC", "DeviceTree", "KernelCache", "RestoreRamDisk", "RestoreTrustCache"]
-    if source["role"] in {"ipad_target", "iphone8_donor"}:
+    if source["role"] == "ipad_target":
         names += ["OS", "Cryptex1,SystemOS", "Cryptex1,AppOS"]
+    elif source["role"] == "iphone8_donor":
+        names += ["OS"]
     selected = {}
     for key in names:
         entry = identity.get("Manifest", {}).get(key)
@@ -88,9 +90,20 @@ def component_paths(manifest: dict, source: dict, available: set[str]) -> dict:
         found = [name for name in candidates if name in available]
         require(len(found) == 1, "Cannot uniquely identify the RestoreRamDisk trustcache.")
         selected["RestoreTrustCache"] = found[0]
-    if source["role"] in {"ipad_target", "iphone8_donor"}:
+    if source["role"] == "iphone7_bootstrap":
+        d101_matches = [item for item in manifest.get("BuildIdentities", [])
+                        if item.get("Info", {}).get("DeviceClass", "").lower() == "d101ap"
+                        and item.get("Info", {}).get("RestoreBehavior") == "Erase"
+                        and "Customer" in item.get("Info", {}).get("Variant", "")]
+        if len(d101_matches) == 1 and d101_matches[0].get("Manifest", {}).get("DeviceTree"):
+            member = safe_member(d101_matches[0]["Manifest"]["DeviceTree"]["Info"]["Path"])
+            require(member in available, f"BuildManifest refers to missing member: {member}")
+            selected["DeviceTree_d101ap"] = member
+    if source["role"] == "ipad_target":
         require(all(key in selected for key in ["OS", "Cryptex1,SystemOS", "Cryptex1,AppOS"]),
                 "The rootfs and both Cryptex images are required for this profile.")
+    elif source["role"] == "iphone8_donor":
+        require("OS" in selected, "The rootfs OS image is required for iphone8_donor.")
     return selected
 
 
@@ -196,15 +209,22 @@ def fetch_bootstrap(project: Project) -> dict:
         manifest = plistlib.loads(path.read_bytes())
         validate_manifest(manifest, source)
         identity = select_identity(manifest, source["model"])
-        paths = {key: safe_member(identity["Manifest"][key]["Info"]["Path"])
-                 for key in ["iBSS", "iBEC", "DeviceTree", "KernelCache", "RestoreRamDisk", "RestoreTrustCache"]}
+        entries = {key: identity["Manifest"][key]
+                   for key in ["iBSS", "iBEC", "DeviceTree", "KernelCache", "RestoreRamDisk", "RestoreTrustCache"]}
+        d101_matches = [item for item in manifest.get("BuildIdentities", [])
+                        if item.get("Info", {}).get("DeviceClass", "").lower() == "d101ap"
+                        and item.get("Info", {}).get("RestoreBehavior") == "Erase"
+                        and "Customer" in item.get("Info", {}).get("Variant", "")]
+        if len(d101_matches) == 1 and d101_matches[0].get("Manifest", {}).get("DeviceTree"):
+            entries["DeviceTree_d101ap"] = d101_matches[0]["Manifest"]["DeviceTree"]
+        paths = {key: safe_member(entry["Info"]["Path"]) for key, entry in entries.items()}
         files = {"BuildManifest.plist": {"size": path.stat().st_size, **digest_file(path, ("sha256",))}}
         for index, (name, member) in enumerate(paths.items()):
             temporary = f"component-{index}.download"
             project.run([project.tool("pzb"), "-g", member, "-o", temporary, source["url"]], cwd=staging, timeout=600)
             downloaded = staging / temporary
             require(downloaded.is_file() and 0 < downloaded.stat().st_size < 768 * 1024**2, f"Invalid downloaded component: {name}")
-            expected = identity["Manifest"][name].get("Digest")
+            expected = entries[name].get("Digest")
             algorithm = {20: "sha1", 32: "sha256", 48: "sha384"}.get(len(expected) if isinstance(expected, bytes) else 0)
             require(algorithm is not None, f"Unsupported manifest digest for {name}.")
             actual = digest_file(downloaded, (algorithm,))[algorithm]

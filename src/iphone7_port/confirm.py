@@ -8,7 +8,7 @@ from .console import paint, say
 
 
 CHECKS = [
-    ("model", "Confirm the phone is an iPhone 7 GLOBAL (iPhone9,1 / D10AP).", "iPhone9,1"),
+    ("model", "Confirm the phone is an iPhone 7 (iPhone9,1 / D10AP or iPhone9,3 / D101AP).", "iPhone9,1"),
     ("version", "Confirm it has just been fully restored to iOS 15.8.8 (19H422).", "15.8.8"),
     ("activation", "Confirm stock iOS is activated and its initial setup is completed.", "ACTIVATED"),
     ("passcode", "Confirm no device passcode is configured.", "NO PASSCODE"),
@@ -16,6 +16,7 @@ CHECKS = [
     ("restore", "Confirm you can restore the phone with a computer if installation fails.", "RESTORE READY"),
     ("limitations", "Confirm you accept every experimental limitation printed above.", "I ACCEPT"),
 ]
+MODEL_CHOICES = {"iPhone9,1", "iPhone9,3"}
 
 
 def confirm_preconditions(project: Project, ask=input):
@@ -26,8 +27,10 @@ def confirm_preconditions(project: Project, ask=input):
     answers = {}
     for key, question, expected in CHECKS:
         say(f"\n{question}", 'warning')
-        answer = ask(paint(f"Type exactly '{expected}' to continue: ", 'warning')).strip()
-        if answer != expected:
+        prompt = "Type 'iPhone9,1' or 'iPhone9,3' to continue: " if key == "model" else f"Type exactly '{expected}' to continue: "
+        answer = ask(paint(prompt, 'warning')).strip()
+        accepted = MODEL_CHOICES if key == "model" else {expected}
+        if answer not in accepted:
             raise PortError(f"Confirmation '{key}' was not accepted. No device action was started.")
         answers[key] = True
     project.record("confirmation", {"accepted": answers, "unix_time": time.time()})

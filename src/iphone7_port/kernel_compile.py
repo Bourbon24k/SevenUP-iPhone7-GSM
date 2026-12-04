@@ -35,10 +35,15 @@ def macho_image(data):
         symbols[name] = value
     return sections, symbols
 
+def _sdk_args():
+    import subprocess
+    r = subprocess.run(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], capture_output=True, text=True)
+    return ['-isysroot', r.stdout.strip()] if r.returncode == 0 and r.stdout.strip() else []
+
+
 def assembly(project, source, work, entry, alignment=None):
-    sdk = project.run(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path']).stdout.strip()
     obj, linked = work / 'helper.o', work / 'helper.macho'
-    project.run(['xcrun', 'clang', '-target', 'arm64-apple-ios16.1', '-isysroot', sdk, '-c', source, '-o', obj])
+    project.run(['xcrun', 'clang', '-target', 'arm64-apple-ios16.1', *_sdk_args(), '-c', source, '-o', obj])
     linker = project.linker()
     args = [linker, '-arch', 'arm64', '-platform_version', 'ios', '16.1', '16.1', '-e', entry]
     if alignment:
@@ -53,8 +58,7 @@ def assembly(project, source, work, entry, alignment=None):
 
 
 def c_helper(project, source, imports, work, entry, *, assembly_first=False, alignment=None, hidden=False, allow_adrp=False):
-    sdk = project.run(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path']).stdout.strip()
-    common = ['xcrun', 'clang', '-target', 'arm64-apple-ios16.1', '-isysroot', sdk]
+    common = ['xcrun', 'clang', '-target', 'arm64-apple-ios16.1', *_sdk_args()]
     body, stubs, linked = work / 'body.o', work / 'imports.o', work / 'helper.macho'
     project.run([*common, '-Os', '-march=armv8-a', '-mgeneral-regs-only', '-mno-outline-atomics',
                  '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-fno-unwind-tables',

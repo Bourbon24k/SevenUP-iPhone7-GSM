@@ -57,6 +57,10 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(identity["NONC"], "abcdef")
         self.assertEqual(identity["SRNM"], "USER-SERIAL")
 
+    def test_gsm_d101ap_identity_is_accepted(self):
+        identity = parse_query("CPID: 0x8010\nECID: 0x123456\nMODEL: d101ap\nPRODUCT: iPhone9,3\nMODE: DFU\n")
+        validate_device(Project(ROOT), identity, require_dfu=True)
+
     def test_fake_ipad_is_not_a_real_device_identity(self):
         identity = self.real_query()
         identity.update(PRODUCT="iPad7,5", MODEL="j71bap")
@@ -147,6 +151,13 @@ class ConfirmationTests(unittest.TestCase):
             with patch("iphone7_port.confirm.time.time", return_value=10**12):
                 with self.assertRaises(PortError):
                     require_confirmed(project)
+
+    def test_gsm_model_answer_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = self.project(temp)
+            responses = iter(["iPhone9,3", *[expected for _, _, expected in CHECKS[1:]]])
+            confirm_preconditions(project, ask=lambda _: next(responses))
+            require_confirmed(project)
 
 
 class StageSafetyTests(unittest.TestCase):

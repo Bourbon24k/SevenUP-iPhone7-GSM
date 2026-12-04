@@ -128,7 +128,8 @@ def build_bootstrap(project: Project):
         expected_donor = load_json(project.root / "profiles/kernel-reference.json")["research_input_raw_sha256"]["iphone7_bootstrap"]
         say(f"15.6 SSHRD-patched donor SHA256: {donor_hash}", 'success')
         say(f"Matches the historical research donor: {donor_hash == expected_donor}", 'success' if donor_hash == expected_donor else 'warning')
-        make_image(project, resource(project, "iphone7_bootstrap", "DeviceTree"), images / "devicetree.img4", ticket, "rdtr")
+        dt_key = "DeviceTree_d101ap" if identity["MODEL"].lower() == "d101ap" else "DeviceTree"
+        make_image(project, resource(project, "iphone7_bootstrap", dt_key), images / "devicetree.img4", ticket, "rdtr")
         make_image(project, resource(project, "iphone7_bootstrap", "RestoreTrustCache"), images / "trustcache.img4", ticket, "rtsc")
         build_ramdisk(project, "iphone7_bootstrap", work, images / "ramdisk.img4", ticket)
         record = receipt(project, images, "bootstrap", ticket, identity, {"version": "15.6", "sep_loaded_by_mount_filesystems": True})

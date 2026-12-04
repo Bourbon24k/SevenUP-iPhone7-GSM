@@ -37,11 +37,16 @@ def parse_query(text: str) -> dict:
     return result
 
 
+def supported_devices(project: Project) -> list[dict]:
+    return project.profile.get("supported_devices") or [project.profile["device"]]
+
+
 def validate_device(project: Project, identity: dict, *, require_dfu=False):
-    expected = project.profile["device"]
-    require(identity["PRODUCT"] == expected["product"] and identity["MODEL"].lower() == expected["model"],
-            "Only a real iPhone9,1 / D10AP is accepted. Build-time iPad overrides cannot be used for device queries.")
-    require(identity["CPID"] == expected["cpid"], "Unexpected device CPID.")
+    devices = supported_devices(project)
+    matched = [d for d in devices if identity["PRODUCT"] == d["product"] and identity["MODEL"].lower() == d["model"]]
+    require(bool(matched),
+            "Only a real iPhone9,1 / D10AP or iPhone9,3 / D101AP is accepted. Build-time iPad overrides cannot be used for device queries.")
+    require(identity["CPID"] == matched[0]["cpid"], "Unexpected device CPID.")
     if require_dfu:
         require(identity["MODE"].upper() == "DFU", "Put the same phone in DFU mode, then rerun this command.")
 
