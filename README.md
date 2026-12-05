@@ -1,16 +1,17 @@
 <div align="center">
 
-# SevenUP — iPhone 7 GSM (`iPhone9,3` / `D101AP`) Edition
+# SevenUP — iPhone 7 GSM (`iPhone9,3` / `D101AP`) — Real 16.1 SEP Branch
 
-**iOS 16.1 (20B82) on iPhone 7 GSM (A10 / Intel XMM7360)**
+**iOS 16.1 (20B82) on iPhone 7 GSM with Real iOS 16.1 SEP (`j71b` + `blackbird`/`sep_racer`)**
 
 [![Platform](https://img.shields.io/badge/Device-iPhone%207%20GSM%20(iPhone9%2C3%20%2F%20D101AP)-0A84FF?style=flat-square&logo=apple&logoColor=white)](#supported-configuration)
 [![Target OS](https://img.shields.io/badge/Target-iOS%2016.1%20(20B82)-34C759?style=flat-square)](#supported-configuration)
+[![SEP](https://img.shields.io/badge/SEP-Real%2016.1%20(j71b%20blackbird)-purple?style=flat-square)](docs/REAL_SEP.md)
 [![Host](https://img.shields.io/badge/Host-macOS%20(Apple%20Silicon)-555555?style=flat-square&logo=apple&logoColor=white)](#host-requirements)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-115%20passing-brightgreen?style=flat-square)](#development--testing)
-[![Status](https://img.shields.io/badge/Status-Experimental%20Research%20Port-orange?style=flat-square)](#feature-matrix)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-121%20passing-brightgreen?style=flat-square)](#development--testing)
+[![Status](https://img.shields.io/badge/Status-Experimental%20Real--SEP%20Branch-orange?style=flat-square)](#feature-matrix)
 
-*Extended fork of [Jinketomy-Masheldia/SevenUP](https://github.com/Jinketomy-Masheldia/SevenUP) adding full `D101AP` (GSM) support, Intel `ICE16` baseband, physical Home button + Taptic Engine, Camera, full standby backlight shutoff, Battery Health UI fix, and native `MobilePhone` / `Calculator` apps.*
+*Real-SEP branch of [SevenUP-iPhone7-GSM](https://github.com/Bourbon24k/SevenUP-iPhone7-GSM). Boots iOS 16.1 with real iOS 16.1 `j71b` SEP (`turdusra1n -X` + PongoOS `bootux`) for working **Device Passcode**, at the cost of physical Home button / Touch ID (iPad 6 SEP lacks Mesa Gen 2 / Homer support). See [**`docs/REAL_SEP.md`**](docs/REAL_SEP.md) for full details. For working physical Home button without passcode, use the `gsm-d101ap` / `main` branch.*
 
 </div>
 
@@ -30,7 +31,7 @@
 | Component | Status | Notes |
 | --- | :---: | --- |
 | **Boot to SpringBoard (iOS 16.1 / 20B82)** | ✅ Working | Tethered checkm8 DFU boot from `/dev/disk1s8` |
-| **Physical Home Button + Taptic Engine** | ✅ Working | Solid-state Home button + haptic click via `hc3_button_commands.c` |
+| **Physical Home Button + Taptic Engine** | ❌ Blocked on `j71b` SEP | `j71b` (iPad 6) SEP lacks Mesa Gen 2 / Homer (`_sensorErrorCounter:101, state:7`); use `gsm-d101ap` branch for Home button |
 | **Cellular / Mobile Network (GSM / LTE)** | ✅ Working | Intel XMM7360 `ICE16` baseband transplant (`6.03.02`, SIM `Ready`) |
 | **Rear & Front Camera (Still Photos)** | ✅ Working | Use *Most Compatible* format (HEIF/AVE video encoding remains limited) |
 | **Standby Screen Backlight Shutoff** | ✅ Working | `LM3539` full shutoff hook (`hc2_bl` on `AppleARMBacklight::updateParam`) |
@@ -38,7 +39,7 @@
 | **Native Phone & Calculator Apps** | ✅ Working | Extracted from iPhone 8 iOS 16.1 (`20B82`) + `trustcache.img4` + `lsd` rebuild |
 | **Wi-Fi, Bluetooth, Audio, Touch** | ✅ Working | Standard hardware bringup |
 | **Health App (`Health.app`)** | ❌ Not supported | Missing ~30 iPhone-only Health UI frameworks in iPadOS 16.1 `dyld_shared_cache` |
-| **Device Passcode / Touch ID Unlock (SEP)** | ❌ Blocked | Hard hang in `KBChangeSystemNonSeSecret` with 15.8.8 SEP (see [SEP Research](docs/D101AP_PATCHES.md#6-sep--passcode-compatibility-research-1588-sep-on-ios-161)) |
+| **Device Passcode (Real 16.1 SEP)** | ✅ Working | Verified live with `turdusra1n -X` + `j71b` 16.1 SEP + PongoOS `bootux` (see [`docs/REAL_SEP.md`](docs/REAL_SEP.md)) |
 
 ---
 

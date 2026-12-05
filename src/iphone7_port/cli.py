@@ -22,6 +22,7 @@ from .rootfs_patches import install_patches, verify_patches
 from .rootfs_source import prepare_patches
 from .assets import ASSETS, asset
 from .trollstore import install_trollstore
+from .real_sep import boot_real_sep, prepare_real_sep
 from .sshrd import boot, build_bootstrap, build_ios16, build_system, forward
 
 
@@ -73,6 +74,11 @@ def parser():
     install.add_argument('--port', type=int, default=2222)
     install.add_argument('--existing-forward', action='store_true')
     install.add_argument('--without-ssh', action='store_true', help='Do not install the optional full-system SSH server')
+    prep_rsep = commands.add_parser('prepare-real-sep', help='Stage Real 16.1 SEP kernelcache and iBEC-pongo-turdus into work/real-sep-16')
+    prep_rsep.add_argument('--pongo-bin', type=Path, help='Path to turdus Pongo.bin (mod_6.bin)')
+    prep_rsep.add_argument('--sep-module', type=Path, help='Path to sep_racer.bin (mod_7.bin)')
+    prep_rsep.add_argument('--sep16-im4p', type=Path, help='Path to 16.1 sep-firmware.j71b.RELEASE.im4p')
+    commands.add_parser('boot-real-sep', help='Boot the DFU iPhone 7 with Real 16.1 SEP via iBEC-pongo-turdus and sep_racer')
     return root
 
 
@@ -168,6 +174,15 @@ def main(argv=None):
         elif args.command in ('prepare-rootfs-patches', 'import-rootfs-patches'):
             with installation_lock(project):
                 prepare_patches(project)
+        elif args.command == 'prepare-real-sep':
+            prepare_real_sep(
+                project,
+                pongo_bin=args.pongo_bin,
+                sep_module=args.sep_module,
+                sep16_im4p=args.sep16_im4p,
+            )
+        elif args.command == 'boot-real-sep':
+            boot_real_sep(project)
         elif args.command == 'install':
             # Check all host inputs before opening a device connection or
             # offering any destructive action.
